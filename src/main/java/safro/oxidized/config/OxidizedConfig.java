@@ -2,6 +2,7 @@ package safro.oxidized.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import org.jetbrains.annotations.NotNull;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -21,20 +22,12 @@ public class OxidizedConfig {
     public float emerald_chance = 0.02F;
     public boolean enable_copper_pan_sound = true;
 
-    public int copper_golem_button_chance = 30;
-    public boolean enable_copper_golem = true;
-
     public boolean enable_rose_gold_tools = true;
 
-    public static OxidizedConfig loadConfig(File file) {
+    public static @NotNull OxidizedConfig loadConfig(@NotNull File file) {
         OxidizedConfig config;
-
         if (file.exists() && file.isFile()) {
-            try (
-                    FileInputStream fileInputStream = new FileInputStream(file);
-                    InputStreamReader inputStreamReader = new InputStreamReader(fileInputStream, StandardCharsets.UTF_8);
-                    BufferedReader bufferedReader = new BufferedReader(inputStreamReader);
-            ) {
+            try (var fileInputStream = new FileInputStream(file); var inputStreamReader = new InputStreamReader(fileInputStream, StandardCharsets.UTF_8); var bufferedReader = new BufferedReader(inputStreamReader)) {
                 config = GSON.fromJson(bufferedReader, OxidizedConfig.class);
             } catch (IOException e) {
                 throw new RuntimeException("Failed to load config", e);
@@ -42,17 +35,12 @@ public class OxidizedConfig {
         } else {
             config = new OxidizedConfig();
         }
-
         config.saveConfig(file);
-
         return config;
     }
 
     public void saveConfig(File config) {
-        try (
-                FileOutputStream stream = new FileOutputStream(config);
-                Writer writer = new OutputStreamWriter(stream, StandardCharsets.UTF_8);
-        ) {
+        try (var stream = new FileOutputStream(config); Writer writer = new OutputStreamWriter(stream, StandardCharsets.UTF_8)) {
             GSON.toJson(this, writer);
         } catch (IOException e) {
             throw new RuntimeException("Failed to load config", e);

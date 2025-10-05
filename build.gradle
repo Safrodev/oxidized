@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.7-SNAPSHOT'
+	id 'fabric-loom' version '1.11-SNAPSHOT'
 	id 'maven-publish'
 }
 
@@ -48,7 +48,7 @@ dependencies {
 	}
 
 	// SafLib
-	modImplementation include("maven.modrinth:saflib:${project.lib_version}")
+//	modImplementation include("maven.modrinth:saflib:${project.lib_version}")
 }
 
 processResources {
@@ -60,23 +60,20 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-
 	it.options.release = 21
 }
 
 java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
-
 	withSourcesJar()
 }
 
 jar {
-	from("LICENSE") {
+	from("LICENSE.md") {
 		rename { "${it}_${project.archivesBaseName}"}
 	}
 }
-
 
 publishing {
 	publications {
@@ -84,8 +81,5 @@ publishing {
 			from components.java
 		}
 	}
-
-	repositories {
-
-	}
+	repositories {}
 }

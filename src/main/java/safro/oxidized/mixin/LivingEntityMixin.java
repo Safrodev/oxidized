@@ -13,12 +13,10 @@ import safro.oxidized.registry.BlockRegistry;
 public class LivingEntityMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     private void trapEntity(CallbackInfo ci) {
-        LivingEntity entity = (LivingEntity) (Object) this;
-        if (entity.getBlockStateAtPos().isOf(BlockRegistry.COPPER_TRAP)) {
-            if (CopperTrapBlock.isClosed(entity.getBlockStateAtPos())) {
-                Vec3d v = entity.getPos();
-                entity.teleport(v.getX(), v.getY(), v.getZ(), false);
-            }
-        }
+        var entity = (LivingEntity) (Object) this;
+        if (!entity.getBlockStateAtPos().isOf(BlockRegistry.COPPER_TRAP)) return;
+        if (!CopperTrapBlock.isClosed(entity.getBlockStateAtPos())) return;
+        var v = entity.getEntityPos();
+        entity.teleport(v.getX(), v.getY(), v.getZ(), false);
     }
 }
