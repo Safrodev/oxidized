@@ -8,7 +8,6 @@ import net.minecraft.screen.PropertyDelegate;
 import safro.oxidized.registry.BlockRegistry;
 
 public class CopperKilnScreenHandler extends AbstractFurnaceScreenHandler {
-
     public CopperKilnScreenHandler(int syncId, PlayerInventory playerInventory) {
         super(BlockRegistry.COPPER_KILN_SCREEN_HANDLER, BlockRegistry.COPPER_KILN_RECIPE_TYPE, RecipeBookCategory.FURNACE, syncId, playerInventory);
     }

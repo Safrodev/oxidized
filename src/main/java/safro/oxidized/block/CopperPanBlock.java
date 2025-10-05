@@ -23,12 +23,15 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.WorldAccess;
+import net.minecraft.world.WorldView;
+import net.minecraft.world.tick.ScheduledTickView;
+import org.jetbrains.annotations.NotNull;
 import safro.oxidized.Oxidized;
 
 public class CopperPanBlock extends Block implements Waterloggable {
-    public static final IntProperty PANNED;
-    public static final BooleanProperty WATERLOGGED;
-    private static final VoxelShape SHAPE = Block.createCuboidShape(0.0D, 0.0D, 0.0D, 16.0D, 5.0D, 16.0D);
+    public static final IntProperty PANNED = Properties.HATCH;
+    public static final BooleanProperty WATERLOGGED = Properties.WATERLOGGED;
+    private static final VoxelShape SHAPE = createCuboidShape(0.0D, 0.0D, 0.0D, 16.0D, 5.0D, 16.0D);
 
     public CopperPanBlock(Settings settings) {
         super(settings);
@@ -36,25 +39,24 @@ public class CopperPanBlock extends Block implements Waterloggable {
     }
 
     @Override
-    public void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        int i = state.get(PANNED);
-		float range = 0.55F;
-        if (state.getFluidState().isIn(FluidTags.WATER) && isSpecialBlockBelow(world, pos)) {
-            if (i < 2) {
-                world.setBlockState(pos, state.with(PANNED, i + 1), 2);
-            } else {
-                if (Oxidized.CONFIG.enable_copper_pan_sound) world.playSound(null, pos, SoundEvents.ENTITY_FISHING_BOBBER_SPLASH, SoundCategory.BLOCKS, 0.4F, 0.9F + random.nextFloat() * 0.2F);
-                double d = (double)(world.random.nextFloat() * range) + (1-range)/2;
-                double e = 0.66000000238418579D;
-                double g = (double)(world.random.nextFloat() * range) + (1-range)/2;
-                ItemEntity itemEntity = new ItemEntity(world, (double)pos.getX() + d, (double)pos.getY() + e, (double)pos.getZ() + g, new ItemStack(getPannedItem(random)));
-                itemEntity.setToDefaultPickupDelay();
-                world.spawnEntity(itemEntity);
-            }
+    public void randomTick(@NotNull BlockState state, ServerWorld world, BlockPos pos, Random random) {
+        int panned = state.get(PANNED);
+        var range = 0.55F;
+        if (!state.getFluidState().isIn(FluidTags.WATER) || !isSpecialBlockBelow(world, pos)) return;
+        if (panned < 2) {
+            world.setBlockState(pos, state.with(PANNED, panned + 1), 2);
+        } else {
+            if (Oxidized.CONFIG.enable_copper_pan_sound) world.playSound(null, pos, SoundEvents.ENTITY_FISHING_BOBBER_SPLASH, SoundCategory.BLOCKS, 0.4F, 0.9F + random.nextFloat() * 0.2F);
+            var d = (double)(world.random.nextFloat() * range) + (1-range)/2;
+            var e = 0.66000000238418579D;
+            var g = (double)(world.random.nextFloat() * range) + (1-range)/2;
+            var itemEntity = new ItemEntity(world, (double)pos.getX() + d, (double)pos.getY() + e, (double)pos.getZ() + g, new ItemStack(getPannedItem(random)));
+            itemEntity.setToDefaultPickupDelay();
+            world.spawnEntity(itemEntity);
         }
     }
 
-    public Item getPannedItem(Random random) {
+    public Item getPannedItem(@NotNull Random random) {
         if (random.nextFloat() <= Oxidized.CONFIG.iron_nugget_chance) {
             return Items.IRON_NUGGET;
         } else if (random.nextFloat() <= Oxidized.CONFIG.gold_nugget_chance) {
@@ -65,36 +67,34 @@ public class CopperPanBlock extends Block implements Waterloggable {
             return Items.EMERALD;
         } else if (random.nextFloat() <= Oxidized.CONFIG.gravel_chance) {
             return Items.GRAVEL;
-        }
-        else
+        } else {
             return Items.CLAY_BALL;
+        }
     }
 
-    public static boolean isSpecialBlockBelow(BlockView world, BlockPos pos) {
+    public static boolean isSpecialBlockBelow(BlockView world, @NotNull BlockPos pos) {
         return isBlock(world, pos.down());
     }
 
-    public static boolean isBlock(BlockView world, BlockPos pos) {
+    public static boolean isBlock(@NotNull BlockView world, BlockPos pos) {
         return world.getBlockState(pos).isIn(BlockTags.SAND) || world.getBlockState(pos).isOf(Blocks.GRAVEL);
     }
 
     @Override
-    public FluidState getFluidState(BlockState state) {
+    public FluidState getFluidState(@NotNull BlockState state) {
         return state.get(WATERLOGGED) ? Fluids.WATER.getStill(false) : super.getFluidState(state);
     }
 
     @Override
-    public BlockState getPlacementState(ItemPlacementContext ctx) {
-        FluidState fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
+    public BlockState getPlacementState(@NotNull ItemPlacementContext ctx) {
+        var fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
         return this.getDefaultState().with(WATERLOGGED, fluidState.getFluid() == Fluids.WATER);
     }
 
     @Override
-    public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-        if (state.get(WATERLOGGED)) {
-            world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
-        }
-        return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
+    protected BlockState getStateForNeighborUpdate(BlockState state, WorldView world, ScheduledTickView tickView, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, Random random) {
+        if (world instanceof ServerWorld serverWorld && state.get(WATERLOGGED)) serverWorld.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+        return super.getStateForNeighborUpdate(state, world, tickView, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -108,15 +108,9 @@ public class CopperPanBlock extends Block implements Waterloggable {
     }
 
     @Override
-    public void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    public void appendProperties(StateManager.@NotNull Builder<Block, BlockState> builder) {
         builder.add(PANNED);
         builder.add(WATERLOGGED);
         super.appendProperties(builder);
     }
-
-    static {
-        PANNED = Properties.HATCH;
-        WATERLOGGED = Properties.WATERLOGGED;
-    }
-
 }
